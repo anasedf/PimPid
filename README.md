@@ -16,6 +16,17 @@ PimPid (พิมพ์ผิด) เป็นแอปเล็กๆ บน Wi
 
 ## ติดตั้ง
 
+**แบบที่ 1: winget** — เปิด Terminal หรือ PowerShell แล้วพิมพ์
+
+```powershell
+winget install anasedf.PimPid
+```
+
+จากนั้นเปิด Terminal หน้าต่างใหม่ แล้วพิมพ์ `pimpid` เพื่อเปิดโปรแกรม ติ๊ก "เปิดพร้อม Windows" ในหน้าตั้งค่าไว้ ครั้งต่อไปจะเปิดเองตอนเข้า Windows
+อัปเดตเป็นเวอร์ชันใหม่ด้วย `winget upgrade anasedf.PimPid`
+
+**แบบที่ 2: ดาวน์โหลดเอง**
+
 1. ดาวน์โหลด `PimPid.exe` จากหน้า [Releases](../../releases/latest)
 2. ดับเบิลคลิกเปิดได้เลย ไม่ต้องติดตั้ง
 
@@ -55,7 +66,7 @@ build.bat
 
 **PimPid** ("typo" in Thai) fixes text typed in the wrong keyboard layout between Thai (Kedmanee) and English (US QWERTY) on Windows. Select the text — or just keep typing — and press the hotkey (`Ctrl + Shift + Space` by default). It converts by key position, then switches your keyboard layout so you can keep going.
 
-Download `PimPid.exe` from [Releases](../../releases/latest) — no install needed. Keystrokes are only held in memory (last ≤300 chars, cleared on click/Enter/window switch); nothing typed is ever written to disk, and the app makes no network connections.
+Install with `winget install anasedf.PimPid` (then run `pimpid` from a new terminal), or download `PimPid.exe` from [Releases](../../releases/latest) — no install needed. Keystrokes are only held in memory (last ≤300 chars, cleared on click/Enter/window switch); nothing typed is ever written to disk, and the app makes no network connections.
 
 Build from source with `build.bat` (uses the C# compiler bundled with Windows).
 
