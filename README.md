@@ -38,9 +38,25 @@ winget install anasedf.PimPid
 
 PimPid ต้องฟังการกดแป้นพิมพ์ (keyboard hook) เพื่อรู้ว่าคุณเพิ่งพิมพ์อะไร จึงแก้คำล่าสุดได้ — แต่:
 
-- จำแค่ตัวอักษรล่าสุดไม่เกิน 300 ตัว **ในหน่วยความจำเท่านั้น** และล้างทุกครั้งที่คลิกเมาส์ กด Enter หรือสลับหน้าต่าง
+- จำแค่ตัวอักษรล่าสุดไม่เกิน 300 ตัว **ในหน่วยความจำเท่านั้น** ล้างเมื่อคลิกเมาส์หรือกด Enter และไม่นำไปใช้ข้ามหน้าต่าง
 - **ไม่บันทึกสิ่งที่พิมพ์ลงไฟล์** สิ่งที่บันทึกมีแค่ค่าที่ตั้งและจำนวนครั้งที่แก้ (`%APPDATA%\PimPid\settings.ini`)
 - **ไม่ต่ออินเทอร์เน็ต** ไม่มีโค้ดส่งข้อมูลออกไปไหนเลย
+- **คลิปบอร์ด:** การแก้ข้อความที่คลุมดำต้องใช้คลิปบอร์ดชั่วคราว แล้วจะคืนของเดิมให้ แต่ถ้าเปิดประวัติคลิปบอร์ด (Win + V) หรือการซิงก์ของ Windows ไว้ ข้อความนั้นอาจถูกเก็บหรือซิงก์ไปด้วย
+- **รหัสผ่าน:** PimPid แยกไม่ออกว่ากำลังพิมพ์ในช่องรหัสผ่าน จึงจำไว้ชั่วคราวเหมือนข้อความอื่น อย่ากดปุ่มลัดในช่องรหัสผ่าน เพราะข้อความที่แก้ล่าสุดจะโชว์ในป๊อปอัปจนกว่าจะแก้ครั้งถัดไปหรือปิดโปรแกรม
+
+## ข้อจำกัด
+
+- รองรับเฉพาะแป้นไทยเกษมณีกับอังกฤษ QWERTY (US)
+- แอปที่ไม่รองรับ `Ctrl + Insert` จะแก้แบบคลุมดำไม่ได้
+- โปรแกรมที่เปิดแบบ Administrator มักใช้ด้วยไม่ได้
+- `Ctrl + Shift + Space` ซ้ำกับปุ่มลัดของบางแอป เช่น Excel, Word และ VS Code เปลี่ยนได้ในหน้าตั้งค่า
+- แอนติไวรัสบางตัวอาจเตือน เพราะไฟล์ยังไม่ได้เซ็นดิจิทัลและโปรแกรมต้องฟังการกดแป้นพิมพ์ ถ้าเจอ [แจ้งได้ที่นี่](https://github.com/anasedf/PimPid/issues) ไม่ต้องปิดแอนติไวรัส
+
+## ถอนการติดตั้ง
+
+1. ปิด "เปิดพร้อม Windows" ในหน้าตั้งค่า แล้วกด "ปิดโปรแกรม"
+2. รัน `winget uninstall anasedf.PimPid` หรือลบ `PimPid.exe` ถ้าดาวน์โหลดเอง
+3. ถ้าต้องการลบค่าที่ตั้งไว้ด้วย ให้ลบโฟลเดอร์ `%APPDATA%\PimPid`
 
 ## บิลด์เอง
 
@@ -68,7 +84,16 @@ build.bat
 
 **PimPid** ("typo" in Thai) fixes text typed in the wrong keyboard layout between Thai (Kedmanee) and English (US QWERTY) on Windows. Select the text — or just keep typing — and press the hotkey (`Ctrl + Shift + Space` by default). It converts by key position, then switches your keyboard layout so you can keep going.
 
-Install with `winget install anasedf.PimPid` (then run `pimpid` from a new terminal), or download `PimPid.exe` from [Releases](../../releases/latest) — no install needed. Keystrokes are only held in memory (last ≤300 chars, cleared on click/Enter/window switch); nothing typed is ever written to disk, and the app makes no network connections.
+Install with `winget install anasedf.PimPid` (then run `pimpid` from a new terminal), or download `PimPid.exe` from [Releases](../../releases/latest) — no install needed. Keystrokes are only held in memory (last ≤300 chars, cleared on click or Enter, and never used across windows); nothing typed is ever written to disk, and the app makes no network connections.
+
+**Good to know**
+
+- **Clipboard:** fixing selected text briefly uses the clipboard, then restores it. If Windows clipboard history or sync is on, that text may be kept or synced.
+- **Passwords:** PimPid can't tell when you're in a password field. Don't press the hotkey there: the last fixed text stays visible in the popup until the next fix or until you quit.
+- **Limits:** Thai Kedmanee and US QWERTY only. Fixing a selection needs an app that supports `Ctrl + Insert`. It usually doesn't work in apps running as administrator.
+- **Hotkey:** the default is also used by Excel, Word and VS Code. You can change it in the popup.
+- **Antivirus:** some products may flag the app because it is unsigned and listens to the keyboard. Please [open an issue](https://github.com/anasedf/PimPid/issues) rather than turning your antivirus off.
+- **Uninstall:** turn off "เปิดพร้อม Windows" (start with Windows) and quit the app, then run `winget uninstall anasedf.PimPid` or delete the exe. Settings are in `%APPDATA%\PimPid`.
 
 Build from source with `build.bat` (uses the C# compiler bundled with Windows).
 
