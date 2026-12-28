@@ -39,7 +39,7 @@ static class Program
             if (args[2] == "off") app.CurrentSettings.Enabled = false;
             app.LastFrom = "l;ylfu8iy[";
             app.LastTo = "สวัสดีครับ";
-            new PopupForm(app).SavePreview(args[1], args[2] == "bubble" ? 5 : 3,
+            new PopupForm(app).SavePreview(args[1], args[2] == "bubble" ? 5 : args[2] == "reveal" ? 7 : 3,
                 args.Length > 3 ? float.Parse(args[3], System.Globalization.CultureInfo.InvariantCulture) : 0);
             return;
         }

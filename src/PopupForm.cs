@@ -25,6 +25,9 @@ class PopupForm : Form
     static readonly Color Blue = Color.FromArgb(59, 130, 246);
     static readonly Color Green = Color.FromArgb(34, 197, 94);
     static readonly Color SwitchOff = Color.FromArgb(63, 63, 72);
+    static readonly Color TextOff = Color.FromArgb(90, 90, 100);
+    static readonly Color AccentOff = Color.FromArgb(88, 55, 40);
+    static readonly string Version = typeof(PopupForm).Assembly.GetName().Version.ToString(3);
 
     const int W = 340;
     const float CardX = 8, CardY = 48, CardW = W - 16;
@@ -48,6 +51,7 @@ class PopupForm : Form
     bool capturing;          // กำลังรอให้กดปุ่มลัดใหม่
     string captureText;      // ข้อความที่โชว์ระหว่างรอ
     bool captureError;
+    bool revealLast;         // โชว์ข้อความล่าสุดจริงๆ (ปกติปิดบังไว้ เผื่อเป็นรหัสผ่านหรือกำลังแชร์จอ)
     float appear;
     DateTime hiddenAt;
 
@@ -92,6 +96,7 @@ class PopupForm : Form
         int y = Cursor.Position.Y < wa.Top + wa.Height / 2 ? wa.Top + 4 : wa.Bottom - h - 4;
         Bounds = new Rectangle(x, y, w, h);
         hover = -1;
+        revealLast = false;      // เปิดหน้าต่างใหม่ทุกครั้งต้องปิดบังไว้ก่อน
         dirty = true;
         clock.Restart();
         if (!IsHandleCreated) CreateHandle();
@@ -404,12 +409,13 @@ class PopupForm : Form
             + overlay.ToString("0.0") + " ms, fade frame ~0 ms (no redraw)";
     }
 
-    // ใช้ตรวจหน้าตา: PimPid.exe --preview out.png on|off|bubble [scale]
+    // ใช้ตรวจหน้าตา: PimPid.exe --preview out.png on|off|bubble|reveal [scale]
     public void SavePreview(string path, int fakeTick, float scaleOverride)
     {
         if (scaleOverride > 0) scale = scaleOverride;
         nowMs = 100;
         if (fakeTick == 5) bubbleUntilMs = 1e9;
+        revealLast = fakeTick == 7;
         hits.Clear();
         using (var bmp = BuildCard(Color.FromArgb(20, 20, 20)))
         {
@@ -505,12 +511,13 @@ class PopupForm : Form
         y += 8;
 
         // --- สวิตช์ ---
-        y = Toggle(g, draw, "เปิดใช้งาน", st.Enabled, y, cx, cr,
+        y = Toggle(g, draw, "เปิดใช้งาน", st.Enabled, true, y, cx, cr,
             delegate { st.Enabled = !st.Enabled; app.ApplySettings(); });
-        y = Toggle(g, draw, "แก้คำที่เพิ่งพิมพ์ (ไม่ต้องคลุมดำ)", st.FixTyped, y, cx, cr,
+        y = Toggle(g, draw, "แก้คำที่เพิ่งพิมพ์ (ไม่ต้องคลุมดำ)", st.FixTyped, st.Enabled, y, cx, cr,
             delegate { st.FixTyped = !st.FixTyped; app.ApplySettings(); });
 
         // ขอบเขตการแก้ (ใช้เมื่อเปิดสวิตช์ด้านบน)
+        bool scopeOn = st.Enabled && st.FixTyped;
         if (draw)
         {
             var seg = new RectangleF(cx, y + 2, cr - cx, 30);
@@ -521,21 +528,21 @@ class PopupForm : Form
                 var r = new RectangleF(seg.X + 3 + i * (seg.Width - 6) / 2, seg.Y + 3, (seg.Width - 6) / 2, 24);
                 bool sel = st.Scope == i;
                 int idx = i;
-                bool hov = st.FixTyped && Hit(r, delegate { st.Scope = idx; app.ApplySettings(); });
-                if (sel) Fill(g, st.FixTyped ? Color.FromArgb(64, 64, 74) : Color.FromArgb(48, 48, 56), r, 6);
+                bool hov = scopeOn && Hit(r, delegate { st.Scope = idx; app.ApplySettings(); });
+                if (sel) Fill(g, scopeOn ? Color.FromArgb(64, 64, 74) : Color.FromArgb(48, 48, 56), r, 6);
                 else if (hov) Fill(g, HoverBg, r, 6);
                 using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var b = new SolidBrush(!st.FixTyped ? Color.FromArgb(90, 90, 100) : sel ? Text1 : Text2))
+                using (var b = new SolidBrush(!scopeOn ? TextOff : sel ? Text1 : Text2))
                     g.DrawString(opts[i], F(9f, sel ? FontStyle.Bold : FontStyle.Regular), b, r, sf);
             }
             DrawText(g, st.Scope == 0 ? "แก้ทีละคำ กดซ้ำเพื่อแก้คำก่อนหน้าเพิ่ม" : "แก้ทุกคำที่พิมพ์ต่อกันด้วยภาษาเดียวกัน",
-                F(8.5f), st.FixTyped ? Text2 : Color.FromArgb(90, 90, 100), cx, y + 38);
+                F(8.5f), scopeOn ? Text2 : TextOff, cx, y + 38);
         }
         y += 64;
 
-        y = Toggle(g, draw, "สลับภาษาคีย์บอร์ดให้หลังแก้", st.SwitchLayout, y, cx, cr,
+        y = Toggle(g, draw, "สลับภาษาคีย์บอร์ดให้หลังแก้", st.SwitchLayout, st.Enabled, y, cx, cr,
             delegate { st.SwitchLayout = !st.SwitchLayout; app.ApplySettings(); });
-        y = Toggle(g, draw, "เปิดพร้อม Windows", MainForm.StartupEnabled(), y, cx, cr,
+        y = Toggle(g, draw, "เปิดพร้อม Windows", MainForm.StartupEnabled(), true, y, cx, cr,
             delegate { MainForm.SetStartup(!MainForm.StartupEnabled()); });
         y += 8;
         if (draw) Line(g, cx, cr, y);
@@ -573,12 +580,24 @@ class PopupForm : Form
         y += 22;
         if (draw)
         {
-            string last = app.LastFrom != null ? "ล่าสุด  " + app.LastFrom + "  →  " + app.LastTo
+            bool has = app.LastFrom != null;
+            float lastRight = cr;
+            if (has)
+            {
+                string act = revealLast ? "ซ่อน" : "คลิกเพื่อดู";
+                var row = new RectangleF(cx - 8, y - 3, cr - cx + 16, 24);
+                bool hov = Hit(row, delegate { revealLast = !revealLast; });
+                if (hov) Fill(g, HoverBg, row, 6);
+                TextRight(g, act, F(8.5f), hov ? Text1 : Text2, cr, y);
+                lastRight = cr - g.MeasureString(act, F(8.5f)).Width - 6;
+            }
+            // จุดมีจำนวนคงที่ ไม่บอกความยาวจริง
+            string last = has ? "ล่าสุด  " + (revealLast ? app.LastFrom + "  →  " + app.LastTo : "••••••")
                 : sum == 0 ? "ยังไม่ได้แก้อะไรเลย ลองพิมพ์ผิดภาษาแล้วกดดูสิ"
                 : "ล่าสุด  —";
             using (var b = new SolidBrush(Text2))
             using (var sf = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(last, F(8.5f), b, new RectangleF(cx, y, cr - cx, 20), sf);
+                g.DrawString(last, F(8.5f), b, new RectangleF(cx, y, lastRight - cx, 20), sf);
         }
         y += 26;
         if (draw) Line(g, cx, cr, y);
@@ -587,7 +606,7 @@ class PopupForm : Form
         // --- ท้าย ---
         if (draw)
         {
-            DrawText(g, "ไม่บันทึกสิ่งที่คุณพิมพ์ลงเครื่อง", F(8.5f), Text2, cx, y + 4);
+            DrawText(g, "ไม่บันทึกสิ่งที่คุณพิมพ์ลงเครื่อง · v" + Version, F(8.5f), Text2, cx, y + 4);
             Pill(g, "ปิดโปรแกรม", cr, y, app.Quit);
         }
         y += 26 + 16;
@@ -624,17 +643,18 @@ class PopupForm : Form
         return y;
     }
 
-    float Toggle(Graphics g, bool draw, string label, bool on, float y, float cx, float cr, Action toggle)
+    // enabled = false: สีจางและกดไม่ได้ (ค่าที่ตั้งไว้ยังอยู่)
+    float Toggle(Graphics g, bool draw, string label, bool on, bool enabled, float y, float cx, float cr, Action toggle)
     {
         if (draw)
         {
             var row = new RectangleF(cx - 8, y, cr - cx + 16, 36);
-            if (Hit(row, toggle)) Fill(g, HoverBg, row, 8);
-            DrawText(g, label, F(10), Text1, cx, y + 8);
+            if (enabled && Hit(row, toggle)) Fill(g, HoverBg, row, 8);
+            DrawText(g, label, F(10), enabled ? Text1 : TextOff, cx, y + 8);
             var sw = new RectangleF(cr - 36, y + 8, 36, 20);
-            Fill(g, on ? Accent : SwitchOff, sw, 10);
+            Fill(g, !enabled ? (on ? AccentOff : Divider) : on ? Accent : SwitchOff, sw, 10);
             float kx = on ? sw.Right - 18 : sw.X + 2;
-            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, kx, sw.Y + 2, 16, 16);
+            using (var b = new SolidBrush(enabled ? Color.White : Color.FromArgb(130, 130, 140))) g.FillEllipse(b, kx, sw.Y + 2, 16, 16);
         }
         return y + 36;
     }
