@@ -296,6 +296,8 @@ class PopupForm : Form
         if (Visible) Frame();
     }
 
+    public void StatusChanged() { Redraw(); }
+
     static string Key(bool sleeping, double ms, double bubbleUntil)
     {
         if (sleeping) return "z" + (long)(ms / 80) % 24;
@@ -409,7 +411,7 @@ class PopupForm : Form
             + overlay.ToString("0.0") + " ms, fade frame ~0 ms (no redraw)";
     }
 
-    // ใช้ตรวจหน้าตา: PimPid.exe --preview out.png on|off|bubble|reveal [scale]
+    // ใช้ตรวจหน้าตา: PimPid.exe --preview out.png on|off|bubble|reveal|error [scale]
     public void SavePreview(string path, int fakeTick, float scaleOverride)
     {
         if (scaleOverride > 0) scale = scaleOverride;
@@ -453,11 +455,12 @@ class PopupForm : Form
             DrawMascotCrisp(g, cx + 3, y + 3, 1.5f, false, !st.Enabled);
             DrawText(g, "PimPid", F(13, FontStyle.Bold), Text1, cx + 40, y + 2);
             float tw = g.MeasureString("PimPid", F(13, FontStyle.Bold)).Width;
-            string badge = st.Enabled ? "ทำงานอยู่" : "พักอยู่";
+            string badge = !st.Enabled ? "พักอยู่" : app.HookFailed ? "ปุ่มลัดใช้ไม่ได้" : "ทำงานอยู่";
+            bool bad = st.Enabled && app.HookFailed;
             float bw = g.MeasureString(badge, F(8.5f)).Width + 14;
             var br = new RectangleF(cx + 40 + tw + 6, y + 6, bw, 20);
-            Fill(g, st.Enabled ? Color.FromArgb(40, 34, 197, 94) : Color.FromArgb(45, 156, 163, 175), br, 10);
-            DrawText(g, badge, F(8.5f), st.Enabled ? Color.FromArgb(74, 222, 128) : Text2, br.X + 7, br.Y + 2);
+            Fill(g, bad ? Color.FromArgb(50, 248, 113, 113) : st.Enabled ? Color.FromArgb(40, 34, 197, 94) : Color.FromArgb(45, 156, 163, 175), br, 10);
+            DrawText(g, badge, F(8.5f), bad ? Color.FromArgb(248, 113, 113) : st.Enabled ? Color.FromArgb(74, 222, 128) : Text2, br.X + 7, br.Y + 2);
 
             var close = new RectangleF(cr - 22, y + 3, 24, 24);
             if (Hit(close, HideNow)) Fill(g, HoverBg, close, 6);

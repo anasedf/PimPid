@@ -37,6 +37,7 @@ static class Program
         {
             var app = new MainForm();
             if (args[2] == "off") app.CurrentSettings.Enabled = false;
+            if (args[2] == "error") app.HookFailed = true;
             app.LastFrom = "l;ylfu8iy[";
             app.LastTo = "สวัสดีครับ";
             new PopupForm(app).SavePreview(args[1], args[2] == "bubble" ? 5 : args[2] == "reveal" ? 7 : 3,
@@ -99,6 +100,7 @@ class MainForm : Form
 
     // ข้อความที่แก้ล่าสุด (อยู่ในหน่วยความจำเท่านั้น ไว้โชว์ในป๊อปอัป)
     public string LastFrom, LastTo;
+    public bool HookFailed; // Windows ไม่ยอมให้จับปุ่ม ปุ่มลัดจึงใช้ไม่ได้
     public Settings CurrentSettings { get { return settings; } }
 
     public MainForm()
@@ -122,6 +124,7 @@ class MainForm : Form
             tray.Visible = true;
             popup = new PopupForm(this);
             Hook.OnHotkey = delegate { BeginInvoke((MethodInvoker)OnHotkey); };
+            Hook.OnStatus = delegate(bool ok) { BeginInvoke((MethodInvoker)delegate { HookStatus(ok); }); };
             ApplySettings();
             Hook.Start();
             if (!Program.Silent)
@@ -150,8 +153,25 @@ class MainForm : Form
         Hook.Tracking = settings.Enabled && settings.FixTyped;
         if (!Hook.Tracking) Hook.Clear();
         SaveSettings();
-        tray.Icon = settings.Enabled ? iconOn : iconOff;
-        tray.Text = settings.Enabled ? "PimPid — " + settings.HotkeyText() : "PimPid — พักอยู่";
+        UpdateTray();
+    }
+
+    void UpdateTray()
+    {
+        tray.Icon = settings.Enabled && !HookFailed ? iconOn : iconOff;
+        tray.Text = !settings.Enabled ? "PimPid — พักอยู่"
+            : HookFailed ? "PimPid — ปุ่มลัดใช้ไม่ได้"
+            : "PimPid — " + settings.HotkeyText();
+    }
+
+    void HookStatus(bool ok)
+    {
+        HookFailed = !ok;
+        UpdateTray();
+        popup.StatusChanged();
+        if (ok) tray.ShowBalloonTip(3000, "PimPid", "ปุ่มลัดกลับมาใช้ได้แล้ว", ToolTipIcon.Info);
+        else tray.ShowBalloonTip(8000, "ปุ่มลัด PimPid ใช้ไม่ได้ตอนนี้",
+            "PimPid จะลองแก้ให้เอง ถ้ายังไม่หาย ให้ปิดโปรแกรมแล้วเปิดใหม่", ToolTipIcon.Warning);
     }
 
     void SaveSettings()
@@ -473,9 +493,10 @@ static class Input
         return i;
     }
 
-    static void Send(INPUT[] arr)
+    // false = Windows ไม่รับ (เช่น จอล็อกอยู่)
+    static bool Send(INPUT[] arr)
     {
-        if (arr.Length > 0) SendInput((uint)arr.Length, arr, Marshal.SizeOf(typeof(INPUT)));
+        return arr.Length == 0 || SendInput((uint)arr.Length, arr, Marshal.SizeOf(typeof(INPUT))) == arr.Length;
     }
 
     public static void Combo(Keys mod, Keys key)
@@ -490,9 +511,9 @@ static class Input
 
     // เรากลืนปุ่มลัดไว้ Windows จึงเห็นแค่การกด Ctrl+Shift หรือ Alt เปล่าๆ แล้วสลับภาษา/เปิดเมนูของแอปเอง
     // ส่งปุ่มที่ไม่มีใครใช้ (0xE8 = unassigned) คั่นไว้ให้เห็นว่ากดร่วมกับปุ่มอื่น
-    public static void MaskModifiers()
+    public static bool MaskModifiers()
     {
-        Send(new[] { Key(0xE8, 0, 0), Key(0xE8, 0, KEYUP) });
+        return Send(new[] { Key(0xE8, 0, 0), Key(0xE8, 0, KEYUP) });
     }
 
     public static void Backspace(int n)
