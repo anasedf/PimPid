@@ -30,7 +30,7 @@ Typed text stays in memory only, nothing typed is written to disk, and there is 
 
 - Repo-local identity is set: `anasedf <153298034+anasedf@users.noreply.github.com>`. Don't use the user's real email. Don't force-push.
 - Release: push tag `vX.Y.Z` → `.github/workflows/build.yml` builds and attaches `PimPid.exe` to a GitHub Release. Bump `AssemblyVersion`/`AssemblyFileVersion` in `src/PimPid.cs` first.
-- winget: package `anasedf.PimPid` (portable, command `pimpid`); manifests in `winget/<version>/`. v1.0.0 PR: microsoft/winget-pkgs#449601 (merged and published 2026-12-08; `winget install anasedf.PimPid` works). For new versions: `wingetcreate update anasedf.PimPid --version X.Y.Z --urls <release exe url> --submit` (the user runs it; it needs their GitHub login).
+- winget: package `anasedf.PimPid` (portable, command `pimpid`); manifests in `winget/<version>/`. v1.0.0 PR: microsoft/winget-pkgs#449601 (merged and published 2026-12-08; `winget install anasedf.PimPid` works). For new versions: `wingetcreate update anasedf.PimPid --version X.Y.Z --urls "<release exe url>|neutral" --submit` (the user runs it; it needs their GitHub login). `|neutral` is required because the tool detects the exe as x86; move the `manifests/` folder it leaves behind into `winget/<version>/`.
 
 ## Planned next (v1.1.0)
 
