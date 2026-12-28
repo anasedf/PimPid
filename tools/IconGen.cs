@@ -2,7 +2,10 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 
-// สร้าง PimPid.ico (หลายขนาด) จากแมวพิกเซล ใช้ตอน build เท่านั้น
+// สร้าง PimPid.ico (หลายขนาด) จากแมวพิกเซล
+// build.bat ไม่ได้เรียกไฟล์นี้ รันเองเฉพาะตอนแก้รูปแมวใน src/Mascot.cs แล้ว commit PimPid.ico ใหม่ (รันจากโฟลเดอร์หลัก):
+//   C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /out:IconGen.exe tools\IconGen.cs src\Mascot.cs
+//   IconGen.exe PimPid.ico
 static class IconGen
 {
     static void Main(string[] args)

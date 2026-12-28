@@ -60,6 +60,7 @@ build.bat
 | `src/PopupForm.cs` | ป๊อปอัปตั้งค่า |
 | `src/ToastForm.cs` | การ์ดแจ้งเตือนตอนเปิดแอป |
 | `src/Mascot.cs` | แมวพิกเซล 16×16 (วาดจากโค้ด) |
+| `PimPid.ico` | ไอคอนของไฟล์ exe (สร้างจาก `tools/IconGen.cs`) |
 
 ---
 

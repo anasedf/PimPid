@@ -4,7 +4,7 @@ Windows tray app that fixes text typed in the wrong keyboard layout (Thai Kedman
 
 ## Build / run
 
-- `build.bat` → `PimPid.exe` (+ `PimPid.ico` generated from `tools/IconGen.cs`). Uses the .NET Framework 4.x `csc.exe` bundled with Windows; no other deps.
+- `build.bat` → `PimPid.exe` (icon: committed `PimPid.ico`; regenerate it by hand with `tools/IconGen.cs` only when `src/Mascot.cs` art changes. Don't run it from `build.bat`: antivirus can block the temporary exe). Uses the .NET Framework 4.x `csc.exe` bundled with Windows; no other deps.
 - **Stop the running app before building** (`Get-Process PimPid | Stop-Process -Force`), or the exe is locked.
 - **C# 5 only** (csc v4.x): no `$""` interpolation, `?.`, `nameof`, expression-bodied members, or auto-property initializers. Sources are UTF-8 with Thai comments; compile with `/codepage:65001`.
 - Dev modes: `PimPid.exe --preview out.png on|off|bubble [scale]` renders the popup to PNG (use this to check UI changes visually); `PimPid.exe --bench out.txt <scale>` times rendering.
