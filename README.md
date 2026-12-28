@@ -60,7 +60,7 @@ PimPid ต้องตรวจจับการกดแป้นพิมพ�
 ข้อควรทราบ
 
 - **คลิปบอร์ด:** การแก้ข้อความที่คลุมดำใช้คลิปบอร์ดชั่วคราว แล้วคืนข้อมูลเดิมให้ หากเปิดประวัติคลิปบอร์ด (Win + V) หรือการซิงก์ของ Windows ไว้ ข้อความนั้นอาจถูกเก็บหรือซิงก์ไปด้วย
-- **รหัสผ่าน:** โปรแกรมแยกช่องรหัสผ่านออกจากช่องทั่วไปไม่ได้ จึงไม่ควรกดปุ่มลัดในช่องรหัสผ่าน เพราะข้อความที่แก้ล่าสุดจะแสดงในหน้าตั้งค่าจนกว่าจะแก้ครั้งถัดไปหรือปิดโปรแกรม
+- **รหัสผ่าน:** โปรแกรมแยกช่องรหัสผ่านออกจากช่องทั่วไปไม่ได้ จึงไม่ควรกดปุ่มลัดในช่องรหัสผ่าน เพราะโปรแกรมจำข้อความที่แก้ล่าสุดไว้ในหน่วยความจำจนกว่าจะแก้ครั้งถัดไปหรือปิดโปรแกรม หน้าตั้งค่าจะซ่อนข้อความนี้ไว้ แต่คลิกเพื่อดูได้
 
 ## ข้อจำกัด
 
@@ -103,7 +103,7 @@ PimPid ต้องตรวจจับการกดแป้นพิมพ�
 **Good to know**
 
 - **Clipboard:** fixing selected text briefly uses the clipboard, then restores it. If Windows clipboard history or sync is on, that text may be kept or synced.
-- **Passwords:** PimPid can't tell when you're in a password field. Don't press the hotkey there: the last fixed text stays visible in the popup until the next fix or until you quit.
+- **Passwords:** PimPid can't tell when you're in a password field. Don't press the hotkey there: the last fixed text is kept in memory until the next fix or until you quit. The popup hides it, but a click shows it.
 - **Limits:** Thai Kedmanee and US QWERTY only. Fixing a selection needs an app that supports `Ctrl + Insert`, and doesn't work in terminals. PimPid usually doesn't work in apps running as administrator.
 - **Hotkey:** the default is also used by Excel, Word and VS Code. You can change it in the popup.
 - **Antivirus:** some products may flag the app because it is unsigned and listens to the keyboard. Please [open an issue](https://github.com/anasedf/PimPid/issues) rather than turning your antivirus off.

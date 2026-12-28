@@ -8,8 +8,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("PimPid")]
 [assembly: AssemblyProduct("PimPid")]
 [assembly: AssemblyDescription("แก้ข้อความที่พิมพ์ผิดภาษา ไทย/อังกฤษ")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyFileVersion("1.0.2.0")]
 
 static class Program
 {
