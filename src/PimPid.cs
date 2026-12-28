@@ -67,6 +67,23 @@ class MainForm : Form
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern int GetKeyboardLayoutList(int n, IntPtr[] list);
 
+    [DllImport("user32.dll")] static extern int CountClipboardFormats();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hWnd, System.Text.StringBuilder s, int max);
+
+    // ชื่อโปรเซส (ตัวพิมพ์เล็ก ไม่มี .exe)
+    static readonly string[] Terminals =
+    {
+        "windowsterminal", "windowsterminalpreview", "openconsole", "conhost", "mintty", "wezterm-gui",
+        "alacritty", "conemu", "conemu64", "putty", "kitty", "tabby", "hyper"
+    };
+    static readonly string[] LineCopyEditors =
+    {
+        "code", "code - insiders", "vscodium", "cursor", "windsurf", "devenv", "notepad++", "sublime_text",
+        "idea64", "pycharm64", "webstorm64", "phpstorm64", "rider64", "clion64", "goland64", "rubymine64",
+        "rustrover64", "datagrip64", "studio64"
+    };
+
     const uint WM_INPUTLANGCHANGEREQUEST = 0x0050;
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -228,32 +245,88 @@ class MainForm : Form
     void FixSelection()
     {
         IntPtr target = GetForegroundWindow();
+        string process = ProcessName(target);
+        // ข้อความที่คลุมใน terminal แก้ทับไม่ได้ ถ้าวางจะกลายเป็นคำสั่งแทน
+        if (IsTerminal(target, process)) return;
+
         DataObject backup = BackupClipboard();
+        if (backup == null)
+        {
+            // สำรองไม่ได้ = ห้ามแตะคลิปบอร์ด ไม่งั้นของเดิมหาย
+            tray.ShowBalloonTip(3000, "PimPid", "คลิปบอร์ดถูกโปรแกรมอื่นใช้อยู่ ลองกดอีกครั้ง", ToolTipIcon.Warning);
+            return;
+        }
         uint seq = GetClipboardSequenceNumber();
 
-        Input.Combo(Keys.ControlKey, Keys.C);
+        // ใช้ Ctrl+Insert แทน Ctrl+C: คัดลอกเหมือนกัน แต่ไม่หยุดคำสั่งที่รันอยู่ใน terminal
+        Input.Combo(Keys.ControlKey, Keys.Insert);
         if (!WaitClipboardChange(seq, 600))
             return; // ไม่มีข้อความถูกคลุมไว้
 
-        string text = null;
-        for (int i = 0; i < 10 && text == null; i++)
-        {
-            try { if (Clipboard.ContainsText()) text = Clipboard.GetText(); else break; }
-            catch (ExternalException) { Thread.Sleep(30); }
-        }
-        if (string.IsNullOrEmpty(text)) { RestoreClipboard(backup); return; }
-
+        string text = null, fixedText;
         bool toEnglish;
-        string fixedText = Converter.Convert(text, out toEnglish);
+        try
+        {
+            for (int i = 0; i < 10 && text == null; i++)
+            {
+                try { if (Clipboard.ContainsText()) text = Clipboard.GetText(); else break; }
+                catch (ExternalException) { Thread.Sleep(30); }
+            }
+            if (text == null || text.Trim().Length == 0) return;
+            if (IsLineCopy(text, process)) return; // ไม่ได้คลุมอะไร แต่ editor คัดลอกมาทั้งบรรทัด
 
-        SetClipboardText(fixedText);
-        Input.Combo(Keys.ControlKey, Keys.V);
-        Thread.Sleep(250); // ให้โปรแกรมปลายทางวางเสร็จก่อนคืนคลิปบอร์ด
-        RestoreClipboard(backup);
+            fixedText = Converter.Convert(text, out toEnglish);
+            if (!SetClipboardText(fixedText)) return;
+            if (GetForegroundWindow() != target) return; // หน้าต่างเปลี่ยนระหว่างทาง อย่าวางผิดที่
+            Input.Combo(Keys.ControlKey, Keys.V);
+            Thread.Sleep(250); // ให้โปรแกรมปลายทางวางเสร็จก่อนคืนคลิปบอร์ด
+        }
+        finally { RestoreClipboard(backup); }
         Hook.Clear();
         RecordFix(text, fixedText, toEnglish);
 
         if (settings.SwitchLayout) SwitchLayout(target, toEnglish);
+    }
+
+    static string ProcessName(IntPtr hwnd)
+    {
+        try
+        {
+            uint pid;
+            GetWindowThreadProcessId(hwnd, out pid);
+            using (var p = System.Diagnostics.Process.GetProcessById((int)pid)) return p.ProcessName.ToLowerInvariant();
+        }
+        catch { return ""; }
+    }
+
+    static bool IsTerminal(IntPtr hwnd, string process)
+    {
+        var cls = new System.Text.StringBuilder(256);
+        GetClassName(hwnd, cls, cls.Capacity);
+        return cls.ToString() == "ConsoleWindowClass" // cmd, PowerShell แบบเดิม
+            || Array.IndexOf(Terminals, process) >= 0;
+    }
+
+    // editor หลายตัวคัดลอกทั้งบรรทัดเมื่อไม่ได้คลุมอะไรไว้ ถ้าวางกลับจะได้บรรทัดซ้ำ
+    static bool IsLineCopy(string text, string process)
+    {
+        try
+        {
+            IDataObject d = Clipboard.GetDataObject();
+            if (d != null)
+            {
+                if (d.GetDataPresent("MSDEVLineSelect", false) // Notepad++ และตัวอื่นที่ใช้ Scintilla
+                    || d.GetDataPresent("VisualStudioEditorOperationsLineCutCopyClipboardTag", false)) return true;
+                // VS Code / Monaco (รวมที่เปิดในเบราว์เซอร์) บอกไว้ในข้อมูลเสริม
+                var web = d.GetData("Chromium Web Custom MIME Data Format", false) as System.IO.MemoryStream;
+                if (web != null && System.Text.Encoding.Unicode.GetString(web.ToArray())
+                    .Contains("\"isFromEmptySelection\":true")) return true;
+            }
+        }
+        catch (ExternalException) { }
+
+        // ตัวที่ไม่บอก: ดูจากการได้มาหนึ่งบรรทัดพอดีพร้อมขึ้นบรรทัดใหม่
+        return Array.IndexOf(LineCopyEditors, process) >= 0 && text.IndexOf('\n') == text.Length - 1;
     }
 
     static void WaitModifiersReleased()
@@ -279,21 +352,30 @@ class MainForm : Form
         return false;
     }
 
+    // คืน null = สำรองไม่สำเร็จ, DataObject ว่าง = คลิปบอร์ดว่างอยู่แล้วจริงๆ
     static DataObject BackupClipboard()
     {
-        try
+        for (int i = 0; i < 5; i++)
         {
-            IDataObject src = Clipboard.GetDataObject();
-            if (src == null) return null;
-            var copy = new DataObject();
-            foreach (string f in src.GetFormats(false))
+            if (CountClipboardFormats() == 0) return new DataObject();
+            try
             {
-                try { object d = src.GetData(f, false); if (d != null) copy.SetData(f, false, d); }
-                catch { }
+                IDataObject src = Clipboard.GetDataObject();
+                if (src != null)
+                {
+                    var copy = new DataObject();
+                    foreach (string f in src.GetFormats(false))
+                    {
+                        try { object d = src.GetData(f, false); if (d != null) copy.SetData(f, false, d); }
+                        catch { }
+                    }
+                    if (copy.GetFormats(false).Length > 0) return copy;
+                }
             }
-            return copy;
+            catch { }
+            Thread.Sleep(30);
         }
-        catch { return null; }
+        return null;
     }
 
     static void RestoreClipboard(DataObject backup)
@@ -302,7 +384,7 @@ class MainForm : Form
         {
             try
             {
-                if (backup == null || backup.GetFormats().Length == 0) Clipboard.Clear();
+                if (backup.GetFormats(false).Length == 0) Clipboard.Clear();
                 else Clipboard.SetDataObject(backup, true);
                 return;
             }
@@ -310,13 +392,14 @@ class MainForm : Form
         }
     }
 
-    static void SetClipboardText(string s)
+    static bool SetClipboardText(string s)
     {
         for (int i = 0; i < 10; i++)
         {
-            try { Clipboard.SetText(s); return; }
+            try { Clipboard.SetText(s); return true; }
             catch (ExternalException) { Thread.Sleep(30); }
         }
+        return false;
     }
 
     // เปลี่ยนภาษาคีย์บอร์ดให้ตรงกับข้อความที่แปลงแล้ว
@@ -381,7 +464,7 @@ static class Input
     [StructLayout(LayoutKind.Sequential)]
     struct KEYBDINPUT { public ushort wVk, wScan; public uint dwFlags, time; public IntPtr extra; }
 
-    const uint KEYUP = 2, UNICODE = 4;
+    const uint EXTENDED = 1, KEYUP = 2, UNICODE = 4;
 
     static INPUT Key(ushort vk, ushort scan, uint flags)
     {
@@ -397,11 +480,19 @@ static class Input
 
     public static void Combo(Keys mod, Keys key)
     {
+        uint ext = key == Keys.Insert ? EXTENDED : 0; // ไม่ใส่จะกลายเป็น Insert ของแป้นตัวเลข
         Send(new[]
         {
-            Key((ushort)mod, 0, 0), Key((ushort)key, 0, 0),
-            Key((ushort)key, 0, KEYUP), Key((ushort)mod, 0, KEYUP)
+            Key((ushort)mod, 0, 0), Key((ushort)key, 0, ext),
+            Key((ushort)key, 0, ext | KEYUP), Key((ushort)mod, 0, KEYUP)
         });
+    }
+
+    // เรากลืนปุ่มลัดไว้ Windows จึงเห็นแค่การกด Ctrl+Shift หรือ Alt เปล่าๆ แล้วสลับภาษา/เปิดเมนูของแอปเอง
+    // ส่งปุ่มที่ไม่มีใครใช้ (0xE8 = unassigned) คั่นไว้ให้เห็นว่ากดร่วมกับปุ่มอื่น
+    public static void MaskModifiers()
+    {
+        Send(new[] { Key(0xE8, 0, 0), Key(0xE8, 0, KEYUP) });
     }
 
     public static void Backspace(int n)

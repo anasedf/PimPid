@@ -89,6 +89,7 @@ static class Hook
                     && CurrentMods() == HotMods && !WinDown())
                 {
                     swallowUp = vk;
+                    if (HotMods != 0) Input.MaskModifiers(); // ก่อนผู้ใช้ปล่อย Ctrl/Shift/Alt
                     var cb = OnHotkey;
                     if (cb != null) cb();
                     return (IntPtr)1;
@@ -169,10 +170,16 @@ static class Hook
         version++;
     }
 
+    // ถ้าหน้าต่างเปลี่ยนไปแล้วตั้งแต่พิมพ์ตัวล่าสุด (เช่น มีหน้าต่างอื่นเด้งมาแย่งโฟกัส) ให้ทิ้งข้อความที่จำไว้
+    // ไม่งั้น Backspace จะไปลบข้อความของหน้าต่างใหม่
     public static Snapshot Take()
     {
+        IntPtr fg = GetForegroundWindow();
         lock (Sync)
+        {
+            if (fg != lastFg) { ClearLocked(); lastFg = fg; }
             return new Snapshot { Text = new string(chars.ToArray()), Langs = langs.ToArray(), Version = version };
+        }
     }
 
     // แทนที่ตั้งแต่ start จนจบด้วยข้อความที่แก้แล้ว คืนค่า version ใหม่

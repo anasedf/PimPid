@@ -4,7 +4,7 @@ Windows tray app that fixes text typed in the wrong keyboard layout (Thai Kedman
 
 ## Build / run
 
-- `build.bat` → `PimPid.exe` (+ `PimPid.ico` generated from `tools/IconGen.cs`). Uses the .NET Framework 4.x `csc.exe` bundled with Windows; no other deps.
+- `build.bat` → `PimPid.exe` (icon: committed `PimPid.ico`; regenerate it by hand with `tools/IconGen.cs` only when `src/Mascot.cs` art changes. Don't run it from `build.bat`: antivirus can block the temporary exe). Uses the .NET Framework 4.x `csc.exe` bundled with Windows; no other deps.
 - **Stop the running app before building** (`Get-Process PimPid | Stop-Process -Force`), or the exe is locked.
 - **C# 5 only** (csc v4.x): no `$""` interpolation, `?.`, `nameof`, expression-bodied members, or auto-property initializers. Sources are UTF-8 with Thai comments; compile with `/codepage:65001`.
 - Dev modes: `PimPid.exe --preview out.png on|off|bubble [scale]` renders the popup to PNG (use this to check UI changes visually); `PimPid.exe --bench out.txt <scale>` times rendering.
@@ -12,9 +12,9 @@ Windows tray app that fixes text typed in the wrong keyboard layout (Thai Kedman
 
 ## Layout
 
-- `src/PimPid.cs`: entry point (`Program`), `MainForm` (tray icon, fix logic: `FixTyped` = backspace+retype from buffer, `FixSelection` = clipboard copy/convert/paste), `Input` (SendInput).
+- `src/PimPid.cs`: entry point (`Program`), `MainForm` (tray icon, fix logic: `FixTyped` = backspace+retype from buffer, `FixSelection` = clipboard copy/convert/paste; copies with Ctrl+Insert, never Ctrl+C, which would interrupt terminals; skips terminal windows and editors' no-selection line copies), `Input` (SendInput).
 - `src/Converter.cs`: hard-coded Thai/English key-position map + direction guess.
-- `src/Hook.cs`: low-level keyboard/mouse hook on its own thread. Detects the hotkey and keeps a ≤300-char in-memory buffer of typed chars + layout per char (via `ToUnicodeEx`), cleared on click/Enter/arrows/window change.
+- `src/Hook.cs`: low-level keyboard/mouse hook on its own thread. Detects the hotkey (swallows it, and injects an unassigned key 0xE8 so Windows doesn't see a bare Ctrl+Shift/Alt press) and keeps a ≤300-char in-memory buffer of typed chars + layout per char (via `ToUnicodeEx`), cleared on click/Enter/arrows/window change.
 - `src/PopupForm.cs`: custom-drawn layered-window popup (all settings live here; there is no separate settings window). Card is drawn on an opaque bitmap with ClearType, cached, and only redrawn when dirty. Fade/slide only update alpha/position via `LayeredSurface`.
 - `src/ToastForm.cs`: launch toast (not shown when started with `--startup`, i.e. at Windows login).
 - `src/Layered.cs`: `LayeredSurface` wrapper around `UpdateLayeredWindow`.
