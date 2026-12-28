@@ -488,6 +488,13 @@ static class Input
         });
     }
 
+    // เรากลืนปุ่มลัดไว้ Windows จึงเห็นแค่การกด Ctrl+Shift หรือ Alt เปล่าๆ แล้วสลับภาษา/เปิดเมนูของแอปเอง
+    // ส่งปุ่มที่ไม่มีใครใช้ (0xE8 = unassigned) คั่นไว้ให้เห็นว่ากดร่วมกับปุ่มอื่น
+    public static void MaskModifiers()
+    {
+        Send(new[] { Key(0xE8, 0, 0), Key(0xE8, 0, KEYUP) });
+    }
+
     public static void Backspace(int n)
     {
         var arr = new INPUT[n * 2];

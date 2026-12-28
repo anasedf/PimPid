@@ -14,7 +14,7 @@ Windows tray app that fixes text typed in the wrong keyboard layout (Thai Kedman
 
 - `src/PimPid.cs`: entry point (`Program`), `MainForm` (tray icon, fix logic: `FixTyped` = backspace+retype from buffer, `FixSelection` = clipboard copy/convert/paste; copies with Ctrl+Insert, never Ctrl+C, which would interrupt terminals; skips terminal windows and editors' no-selection line copies), `Input` (SendInput).
 - `src/Converter.cs`: hard-coded Thai/English key-position map + direction guess.
-- `src/Hook.cs`: low-level keyboard/mouse hook on its own thread. Detects the hotkey and keeps a ≤300-char in-memory buffer of typed chars + layout per char (via `ToUnicodeEx`), cleared on click/Enter/arrows/window change.
+- `src/Hook.cs`: low-level keyboard/mouse hook on its own thread. Detects the hotkey (swallows it, and injects an unassigned key 0xE8 so Windows doesn't see a bare Ctrl+Shift/Alt press) and keeps a ≤300-char in-memory buffer of typed chars + layout per char (via `ToUnicodeEx`), cleared on click/Enter/arrows/window change.
 - `src/PopupForm.cs`: custom-drawn layered-window popup (all settings live here; there is no separate settings window). Card is drawn on an opaque bitmap with ClearType, cached, and only redrawn when dirty. Fade/slide only update alpha/position via `LayeredSurface`.
 - `src/ToastForm.cs`: launch toast (not shown when started with `--startup`, i.e. at Windows login).
 - `src/Layered.cs`: `LayeredSurface` wrapper around `UpdateLayeredWindow`.

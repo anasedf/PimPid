@@ -89,6 +89,7 @@ static class Hook
                     && CurrentMods() == HotMods && !WinDown())
                 {
                     swallowUp = vk;
+                    if (HotMods != 0) Input.MaskModifiers(); // ก่อนผู้ใช้ปล่อย Ctrl/Shift/Alt
                     var cb = OnHotkey;
                     if (cb != null) cb();
                     return (IntPtr)1;
